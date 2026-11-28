@@ -272,4 +272,4 @@ For any Android UI QA work via ADB, default to **`uiautomator2`** (Python librar
 
 ## AI_INDEX.md
 
-`AI_INDEX.md` is a navigation map only (where to look, never conclusions). Format and limits: `~/.claude/reference/ai-index-format.md`.
+`AI_INDEX.md` is a navigation map only (where to look, never conclusions). Format and limits: `~/MyGithub/playbooks/playbooks/ai-index/SKILL.md`.
