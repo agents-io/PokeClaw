@@ -13,6 +13,7 @@ This is the repo map for coding agents. Keep canonical information in existing f
 | `BACKLOG.md` | Prioritized bugs, features, QA gaps, ideas |
 | `ARCHITECTURE_RECONSTRUCTION.md` | Historical architecture reconstruction plan and refactor guardrails |
 | `CLA.md` | Contributor license agreement |
+| `CONTRIBUTING.md` | How outside contributors build, test and open PRs; CLA sign line |
 | `AI_INDEX.md` | This repo map |
 
 ## Directory Map

@@ -82,6 +82,8 @@ PokeClaw already supports fully on-device automation with Gemma 4 and optional c
 
 **If you hit something interesting, [open an issue](https://github.com/agents-io/PokeClaw/issues).** Real device reports are how this gets better fast.
 
+Pull requests are welcome too. Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+
 ## Product Direction
 
 PokeClaw is not just a chat app with a few phone-control tricks glued on top.
