@@ -709,11 +709,14 @@ When in doubt, rerun the smaller bundle first, then expand only if something dri
   `adb shell am broadcast -a io.agents.pokeclaw.RUN_CHAT -p io.agents.pokeclaw --es chat "say hi"`
 - [ ] **C18. Production intent callback**: when `request_id` and `return_action` are provided, PokeClaw broadcasts `accepted` immediately and terminal `completed` / `failed` / `cancelled` / `blocked` / `rejected` results back to the caller
 - [ ] **C19. External automation safety**: an Intent payload cannot override platform safety rules, tool contracts, or user global instructions
+- [ ] **C20. Consecutive non-UI local tasks [DEBUG-ONLY] [LLM-LOCAL]**: with Android accessibility bound, send three DEBUG_TASK battery broadcasts, awaiting each terminal log → repeat with ExternalAutomationActivity RUN_TASK → record provider, tool, answer, client close and any rejection for each ordinal.
+- [ ] **C21. External local task releases chat [LLM-LOCAL]**: enable External Automation → start RUN_TASK "open the Clock app" → return to local chat → sample composer text, enabled state and Send availability through 16 s → compare with task completion time.
 
 ## D. Local LLM — Chat
 
 - [ ] **D1. Pure chat**: switch to Local LLM → "hello" → on-device reply in bot bubble
 - [ ] **D2. Chat tab has no task ability**: type "open YouTube" in Chat tab → LLM responds conversationally (doesn't try to control phone)
+- [ ] **D3. Interrupt local chat [LLM-LOCAL]**: Local → Chat → set_text("write a 300 word story about a cat") → Send → verify Waiting for reply → Stop when offered or Menu → New Chat → verify the new composer accepts input and the old reply stays in its original conversation.
 
 ## E. Local LLM — Task Mode (v9: unified chat screen)
 
@@ -721,6 +724,7 @@ When in doubt, rerun the smaller bundle first, then expand only if something dri
 - [ ] **E2. Task mode via Quick Task tap**: tap "🔋 How much battery left?" in Quick Tasks → input fills + auto-switches to Task mode
 - [ ] **E3. Monitor via Quick Tasks panel**: scroll to BACKGROUND → tap Monitor card → centered dialog → enter contact → Start → monitoring activates
 - [ ] **E4. Task sends correctly**: type "how much battery left" in Task mode → tap send → task executes, response in chat bubble
+- [ ] **E5. Local chat/task round trip [LLM-LOCAL]**: send "hello" in Chat → wait for a reply → Task → send "how much battery left" → compare the bubble with adb shell dumpsys battery → Chat → verify the local composer.
 
 ## F. Task Lifecycle UI
 
@@ -730,6 +734,7 @@ When in doubt, rerun the smaller bundle first, then expand only if something dri
 - [ ] **F4. Floating button stop**: tap floating button during task → task cancels
 - [ ] **F5. Second task works**: complete task 1 → start task 2 → floating button, top bar, stop button all work
 - [ ] **F6. No stuck typing indicator**: after task completes → "..." is replaced by answer or removed
+- [ ] **F7. Cancel then start another task [LLM-LOCAL]**: Task → set_text("open Settings and tell me the Android version") → Send → tap the visible Stop control → start a battery task → verify a distinct terminal result and a responsive composer.
 
 ## G. Empty State (v9 design)
 
@@ -1076,6 +1081,7 @@ Layer 1 broadcast bypasses UI routing. Only Layer 3 catches routing bugs.
 - [ ] **T10. Save cloud default while local active**: Local active in chat → Settings → save cloud model → return to chat → Local model still active; switching to Cloud picks saved cloud model
 
 ---
+- [ ] **T11. Save local model during inference [LLM-LOCAL]**: start a long local reply → while Waiting for reply is visible open Settings → LLM Config → Use a selectable on-device model → time the next responsive UI action → inspect package am_anr events and verify a later chat send.
 
 ## J. Stress / Edge Cases
 
@@ -1088,6 +1094,7 @@ Layer 1 broadcast bypasses UI routing. Only Layer 3 catches routing bugs.
 - [ ] **J7. Monitor + task simultaneous**: monitor Girlfriend active → send task "open YouTube" → both work, monitor not disrupted
 
 ---
+- [ ] **J10. Pause chat then dispatch a local task [DEBUG-ONLY] [LLM-LOCAL]**: after several chat turns press HOME → broadcast a battery DEBUG_TASK → reopen PokeClaw → time the reply and check for actual compaction, task ownership and terminal result.
 
 ## V. Voice Input (Issue #44)
 
@@ -1239,6 +1246,25 @@ adb shell run-as io.agents.pokeclaw strings /data/data/io.agents.pokeclaw/files/
 ## QA Debug Changelog
 
 Format: `[date] [status] [test-id] description`
+
+### 2026-12-05 — Outside PR device QA: #71 and #85 vs main (Pixel 8 Pro, Android 17)
+
+Debug builds of `pokeclaw/main` (5006262), main+#71 and main+#85, installed with `adb install -r` (no uninstall). Gemma 4 E2B downloaded in-app; GPU init fell back to CPU on first send. Driven with uiautomator2 + broadcasts by Codex; logs and full report kept in `thoughts/外人PR清理-codex報告/device-REPORT.md`. Phone restored to main debug build afterwards.
+
+```
+[2026-12-05] [FAIL]    C20 main     3 consecutive DEBUG_TASK battery tasks: 2nd/3rd hit "FAILED_PRECONDITION: A session already exists" (2 of 4 runs)
+[2026-12-05] [FAIL]    C20 #71      same failure still occurs on #71 (1 of 4 runs, after its 3 retries); no "send rejected" seen on this path
+[2026-12-05] [PASS]    C20 ext      ExternalAutomation RUN_TASK battery x3 on main and #71 (routes to direct device-info tool, no model)
+[2026-12-05] [FAIL]    C21 #71      after external RUN_TASK, chat still shows "Local task using model" at 17.45 s and Send does not consume "hello" (4 runs); not seen on main
+[2026-12-05] [FAIL]    C21 #71      SIGSEGV in liblitertlm_jni.so Conversation.sendMessage (tid pool-27) while chat loadModel acquired the slot right after the external Clock task; no SIGSEGV on main in this session
+[2026-12-05] [PASS]    T11 main/#71 saving the same local model during chat generation: UI responsive in 1.26 s / 1.27 s, no am_anr. In-flight task-send case not tested
+[2026-12-05] [FAIL]    J10 main     HOME during chat then DEBUG_TASK: session conflict on reopen
+[2026-12-05] [PASS]    J10 #71      same flow completes the task; compaction not proven to have run
+[2026-12-05] [PASS]    D1/E4/E5     local chat reply and battery task on main, #71, #85
+[2026-12-05] [BLOCKED] D3/F7        no Stop control visible for local chat/task generation on any build; cancel path not exercised
+[2026-12-05] [PASS]    #85 smoke    local chat, battery task, Monitor & Auto-Reply screen renders
+[2026-12-05] [SKIP]    #85 monitor  real monitored WhatsApp message needs a second device
+```
 
 ### 2026-05-28 — v0.7.1-debug W7 PromptUtils runtime verification (Pixel 8 Pro, Android 16)
 

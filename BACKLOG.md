@@ -15,6 +15,9 @@ Priority: `P0` = blocks users, fix now. `P1` = next up. `P2` = when we get to it
 - [ ] **P1** Investigate MediaTek/Samsung local-engine bring-up failures that still report OpenCL/LiteRT engine creation errors on some devices even after GPU→CPU fallback
 - [ ] **P2** Settings screen: active model row breaks layout when the model name is long; keep the label/value aligned and truncate or wrap cleanly without shoving the left label into a narrow column
 
+- [ ] **P1** Consecutive local tasks via DEBUG_TASK hit `FAILED_PRECONDITION: A session already exists` on main (2 of 4 runs, Pixel 8 Pro, 2026-12-05, QA C20). Outside PR #71 targets this but still failed 1 of 4 and added a SIGSEGV in `Conversation.sendMessage` (QA C21). Evidence: `thoughts/外人PR清理-codex報告/device-REPORT.md`
+- [ ] **P2** No visible Stop control while a local chat reply or local task is generating (Pixel 8 Pro, 2026-12-05, QA D3/F7 BLOCKED on main). Check whether this is intended; if not, add one, since users can only escape via Menu → New Chat
+
 ## Features
 
 - [~] ~~**P0** Missed-call auto follow-up~~ — **dropped 2026-05-26**. Missed-call response is the dedicated scope of the separate revenue product `missed-call-ai-chatbot-lab` (web prototype, Android port planned there). PokeClaw stays the generic mobile-agent harness per ARCHITECTURE_DECISIONS.md D2 — no per-vertical workflows in core. If a future need arises for a generic "phone state" tool (any task that depends on call state), add it as a tool primitive, NOT a workflow.
