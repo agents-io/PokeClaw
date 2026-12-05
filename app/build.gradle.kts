@@ -23,6 +23,89 @@ fun readLocalOrEnvInt(key: String, defaultValue: Int): Int {
     return readLocalOrEnvString(key).toIntOrNull() ?: defaultValue
 }
 
+/**
+ * Read one value from local.properties, keeping it exactly as written in the
+ * file instead of applying java.util.Properties escape processing.
+ *
+ * The key/value split follows the .properties rules ("key=value",
+ * "key: value" and "key value" are all accepted, the last definition wins),
+ * but the value itself is not unescaped.
+ */
+fun readRawLocalProperty(key: String, file: File): String? {
+    if (!file.exists()) return null
+    var found: String? = null
+    file.bufferedReader().forEachLine { line ->
+        val trimmed = line.trimStart()
+        if (trimmed.isEmpty() || trimmed.startsWith("#") || trimmed.startsWith("!")) return@forEachLine
+        // Properties ends the key at the first '=', ':' or whitespace.
+        var end = 0
+        while (end < trimmed.length &&
+            trimmed[end] != '=' && trimmed[end] != ':' && !trimmed[end].isWhitespace()
+        ) end++
+        if (end == 0 || trimmed.substring(0, end) != key) return@forEachLine
+        // Skip the separator and the whitespace around it.
+        var start = end
+        while (start < trimmed.length && trimmed[start].isWhitespace()) start++
+        if (start < trimmed.length && (trimmed[start] == '=' || trimmed[start] == ':')) start++
+        while (start < trimmed.length && trimmed[start].isWhitespace()) start++
+        found = trimmed.substring(start).trim()
+    }
+    return found
+}
+
+/**
+ * Normalize a keystore path that may be written in either spelling.
+ *
+ * Properties.load() treats "\" as an escape character, so a Windows path
+ * written the natural way
+ *
+ *   KEYSTORE_FILE=C:\Users\me\app.keystore
+ *
+ * is read back as "C:Usersmeapp.keystore" -- the backslashes are consumed as
+ * unknown escapes. The release build then fails with a confusing
+ * "Keystore file 'C:\...\app\C:Usersmeapp.keystore' not found for signing
+ * config 'release'"; the keystore is sitting right there on disk.
+ *
+ * A path may also be written in Properties' escaped spelling
+ *
+ *   KEYSTORE_FILE=C\:\\Users\\me\\app.keystore
+ *
+ * which Properties.load() decodes correctly. Both spellings are accepted
+ * here: "\\" is collapsed to "\" and "\:" to ":", while a "\" that is not
+ * part of an escape sequence is kept as it is.
+ */
+fun normalizeKeystorePath(value: String): String {
+    val result = StringBuilder(value.length)
+    var index = 0
+    while (index < value.length) {
+        val c = value[index]
+        if (c == '\\' && index + 1 < value.length) {
+            val next = value[index + 1]
+            if (next == '\\' || next == ':') {
+                result.append(next)
+                index += 2
+                continue
+            }
+        }
+        result.append(c)
+        index++
+    }
+    return result.toString()
+}
+
+/**
+ * The keystore path from local.properties.
+ *
+ * Only this one value is read without Properties escape processing; every
+ * other value keeps java.util.Properties semantics, so that a password
+ * containing "\" or "\uXXXX" and the "key: value" / "key value" forms keep
+ * working.
+ */
+fun readKeystorePath(file: File = rootProject.file("local.properties")): String {
+    val raw = readRawLocalProperty("KEYSTORE_FILE", file) ?: return ""
+    return normalizeKeystorePath(raw)
+}
+
 android {
     namespace = "io.agents.pokeclaw"
     compileSdk {
@@ -40,7 +123,12 @@ android {
                 return System.getenv(key)?.takeIf { it.isNotBlank() }
                     ?: props.getProperty(key, "").trim()
             }
-            val keystorePath = readSigningValue("KEYSTORE_FILE")
+            // The keystore path is the one value Properties cannot read
+            // correctly on Windows -- see readKeystorePath(). Every other
+            // signing value keeps Properties semantics, so a password
+            // containing "\" or "\uXXXX" still decodes as before.
+            val keystorePath = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+                ?: readKeystorePath(rootProject.file("local.properties"))
             if (keystorePath.isNotEmpty()) {
                 storeFile = file(keystorePath)
                 storePassword = readSigningValue("KEYSTORE_PASSWORD")
