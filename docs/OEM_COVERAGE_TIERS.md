@@ -119,7 +119,7 @@ adb over network without extra setup.
 
 **Status (2026-05-28):** ✅ Signed up.
 
-- Account: `ithiria137@gmail.com` (Google OAuth → Samsung account)
+- Account: maintainer's test Google account (Google OAuth → Samsung account)
 - Account type: Personal / Developer / Application S/W engineer / Staff
 - Device list URL: https://developer.samsung.com/remotetestlab/devices
 - Reservations URL: https://developer.samsung.com/remotetestlab/reservations
@@ -131,7 +131,7 @@ adb over network without extra setup.
 **How to use (manual, no automation):**
 
 1. Sign in at https://developer.samsung.com/remote-test-lab
-   → click `Sign in with Google` → choose `ithiria137@gmail.com`
+   → click `Sign in with Google` → choose the maintainer's test Google account
 2. Pick a device from `Device List` (e.g. Galaxy A52 5G for #16/#17 repro)
 3. Click `Reserve` (30-min sessions, then re-queue)
 4. Web client opens — controllable via browser only (no SSH/adb over network out-of-the-box)
@@ -140,7 +140,7 @@ adb over network without extra setup.
 
 **Limitation vs Firebase Test Lab:** browser-only, manual, no scripted automation. Use it for human-driven repro of OEM-specific issues, not for CI.
 
-**Account-recovery note:** The Samsung account ithiria137 was created fresh on 2026-05-28 to bypass a 2FA lockout on an older `ithiria894` Samsung account (registered phone number is no longer Nicole's). If 137 ever gets locked out the same way, create another fresh Samsung account on a different Google identity rather than fighting Samsung's phone-recovery flow.
+**Account-recovery note:** If the Samsung test account gets locked out by 2FA, create a fresh Samsung account on a different Google identity rather than fighting Samsung's phone-recovery flow.
 
 **RTL 2FA setup gotcha:** Samsung Developer Portal enrollment does NOT enable RTL device reservation by itself. The first time you click a device from the catalog, Samsung redirects to a re-OAuth (different `client_id=njoy59b58h`), re-shows US-region terms, then forces a "Add your phone number" 2FA setup screen. The SMS code timer is ~3 min. If you let the code expire and click Send Code again, Samsung rate-limits the account ("Too many verification attempts… try again in a few hours") and the entire RTL flow is unreachable for hours. **Mitigation:** when the SMS arrives, type the code into the verification box and submit IMMEDIATELY — do not pile up exploratory clicks while the timer counts down. If you trip the rate limit, wait several hours before trying again.
 
